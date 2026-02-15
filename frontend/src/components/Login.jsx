@@ -1,104 +1,188 @@
 import { useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config";
 
 function Login({ onLogin }) {
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     setError("");
 
     try {
-      console.log("Attempting login", { username, password });
-      const res = await axios.post("http://localhost:5000/api/login", {
-        username,
-        password,
+      console.log("🔐 Logging in...", username);
+      
+      const response = await fetch(`${API_BASE_URL}/api/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ username, password })
       });
 
-      onLogin({
-        token: res.data.token,
-        userId: res.data.userId,
-        role: res.data.role,
-      });
+      console.log("Response status:", response.status);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log("✅ Login success:", data);
+        onLogin(data);
+        navigate("/labs", { replace: true });  // 👈 FORCE REDIRECT
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || "Login failed");
+        console.error("❌ Login error:", errorData);
+      }
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      const msg = err.response?.data?.error || "Login failed";
-      setError(msg);
+      setError("Network error - check backend");
+      console.error("Network error:", err);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div style={styles.container}>
-      <h2>Smart Lab Inventory Login</h2>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <label>
-          Username
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            style={styles.input}
-          />
-        </label>
-
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={styles.input}
-          />
-        </label>
-
-        {error && <p style={styles.error}>{error}</p>}
-
-        <button type="submit" style={styles.button}>
-          Login
-        </button>
-      </form>
+      {/* 👇 MAIN CENTERED CARD */}
+      <div style={styles.formCard}>
+        {/* 👇 TITLE - DEAD CENTER */}
+        <div style={styles.titleContainer}>
+          <h1 style={styles.title}>🧪 Smart Lab Inventory</h1>
+        </div>
+        
+        {/* 👇 FORM - DEAD CENTER */}
+        <form onSubmit={handleSubmit} style={styles.centeredForm}>
+          <div style={styles.inputGroup}>
+            <input
+              type="text"
+              placeholder="👤 Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              style={styles.input}
+              disabled={loading}
+            />
+          </div>
+          
+          <div style={styles.inputGroup}>
+            <input
+              type="password"
+              placeholder="🔑 Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={styles.input}
+              disabled={loading}
+            />
+          </div>
+          
+          <button 
+            type="submit" 
+            disabled={loading}
+            style={styles.button}
+          >
+            {loading ? "🔄 Logging in..." : "🚀 Login"}
+          </button>
+        </form>
+        
+        {error && <div style={styles.error}>{error}</div>}
+      </div>
     </div>
   );
 }
 
 const styles = {
   container: {
-    maxWidth: "320px",
-    margin: "80px auto",
-    padding: "24px",
-    border: "1px solid #ddd",
-    borderRadius: "8px",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.06)",
-    textAlign: "center",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    height: "100vh",                    // 👈 FULL HEIGHT
+    width: "100vw",                     // 👈 FULL WIDTH
+    backgroundColor: "#000000",          // 👈 BLACK BG
+    padding: "20px",
+    margin: 0,
+    position: "fixed",
+    top: 0,
+    left: 0,
+    fontFamily: "system-ui, sans-serif"
   },
-  form: {
+  formCard: {
+    background: "#111111",               // 👈 BLACK CARD
+    border: "2px solid #00ff41",         // 👈 GREEN BORDER
+    padding: "60px 40px",
+    borderRadius: "24px",
+    boxShadow: "0 0 50px rgba(0,255,65,0.5)",  // 👈 GREEN GLOW
+    width: "100%",
+    maxWidth: "420px",
     display: "flex",
     flexDirection: "column",
-    gap: "12px",
-    marginTop: "16px",
+    alignItems: "center",                // 👈 CENTER ALL CONTENT
+    justifyContent: "center"
+  },
+  titleContainer: {
+    marginBottom: "40px",
+    width: "100%",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center"
+  },
+  title: {
+    fontSize: "2.8rem",
+    color: "#00ff41",                    // 👈 GREEN TEXT
+    margin: 0,
+    fontWeight: "bold",
+    textShadow: "0 0 20px rgba(0,255,65,0.8)"  // 👈 GREEN GLOW
+  },
+  centeredForm: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",                // 👈 CENTER FORM
+    gap: "25px",
+    width: "100%"
+  },
+  inputGroup: {
+    width: "320px"                       // 👈 FIXED WIDTH
   },
   input: {
     width: "100%",
-    padding: "8px",
-    marginTop: "4px",
-    borderRadius: "4px",
-    border: "1px solid #ccc",
+    height: "55px",                      // 👈 FIXED HEIGHT
+    padding: "0 25px",
+    background: "#222222",
+    border: "2px solid #333333",
+    borderRadius: "12px",
+    color: "#ffffff",
+    fontSize: "1.1rem",
+    outline: "none",
+    textAlign: "center",
+    transition: "all 0.3s",
+    fontFamily: "system-ui, sans-serif"
   },
   button: {
-    padding: "8px",
-    marginTop: "8px",
-    backgroundColor: "#1976d2",
-    color: "#fff",
+    width: "320px",                      // 👈 SAME WIDTH AS INPUTS
+    height: "60px",
+    padding: "0",
+    background: "#00ff41",               // 👈 GREEN BUTTON
+    color: "#000000",
     border: "none",
-    borderRadius: "4px",
+    borderRadius: "15px",
+    fontSize: "1.25rem",
+    fontWeight: "bold",
     cursor: "pointer",
+    transition: "all 0.3s",
+    opacity: 1
   },
   error: {
-    color: "red",
-    fontSize: "0.9rem",
-  },
+    background: "#220000",
+    color: "#ff4444",
+    padding: "12px 20px",
+    borderRadius: "10px",
+    marginTop: "20px",
+    width: "100%",
+    textAlign: "center",
+    borderLeft: "4px solid #ff4444"
+  }
 };
 
 export default Login;
